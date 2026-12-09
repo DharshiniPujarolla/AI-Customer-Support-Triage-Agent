@@ -32,7 +32,7 @@ AI-Customer-Support-Triage-Agent/
 ├── schemas.py
 ├── tools.py
 ├── rag.py
-├── test_rag.py
+├── rag_test.py
 ├── tools_test.py
 ├── requirements.txt
 ├── .env.example
@@ -60,7 +60,6 @@ AI-Customer-Support-Triage-Agent/
 
 ```bash
 git clone https://github.com/DharshiniPujarolla/AI-Customer-Support-Triage-Agent.git
-
 cd AI-Customer-Support-Triage-Agent
 ```
 
@@ -93,8 +92,6 @@ GEMINI_API_KEY=your_api_key_here
 ```
 
 Get your API key from [Google AI Studio](https://aistudio.google.com/apikey).
-
-**Important:** Never upload your actual `.env` file or API key to GitHub.
 
 ### 5. Run the application
 
@@ -157,4 +154,4 @@ This project is an educational prototype.
 
 ---
 
-Built as a hands-on project to explore AI agents, LLM integration, RAG, structured outputs, and tool calling.
+Built as a hands-on project to explore AI agents, LLM integration, Retrieval-Augmented Generation, structured outputs, and tool calling.
