@@ -128,4 +128,33 @@ The application has been tested with the following scenarios:
 - Thank-you and positive feedback messages.
 - Promotional and spam messages.
 - Unknown order IDs.
-- Empty
+- Empty and whitespace-only inputs.
+- Customer policy questions.
+- Refund processing time queries.
+- Order status and return eligibility queries.
+
+## Future Improvements
+
+- Develop a web-based user interface.
+- Integrate a real order management database.
+- Implement customer authentication and authorization.
+- Add human approval before executing actual refunds.
+- Improve automated testing, logging, and monitoring.
+
+## Important Note
+
+This project is an educational prototype.
+
+- Order information is based on mock data.
+- Refund calculations are simulated and do not execute real transactions.
+- The application does not access a live customer database.
+
+## Author
+
+**Dharshini Pujarolla**
+
+[GitHub Profile](https://github.com/DharshiniPujarolla)
+
+---
+
+Built as a hands-on project to explore AI agents, LLM integration, RAG, structured outputs, and tool calling.
