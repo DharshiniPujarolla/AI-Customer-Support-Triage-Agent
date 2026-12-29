@@ -6,6 +6,7 @@ import os
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
+from logger_config import logger
 
 from classifier import (
     REQUEST_TIMEOUT_MS,
@@ -123,7 +124,6 @@ Rules:
 # 4. INITIALIZE KNOWLEDGE BASE
 # --------------------------------------------------
 
-collection = create_knowledge_base()
 
 
 # --------------------------------------------------
@@ -310,6 +310,8 @@ def main():
     message = input("Enter customer message: ")
 
     try:
+        logger.info("Customer support agent started.")
+        collection = create_knowledge_base()
 
         if not message.strip():
             print("Please enter an appropriate message.")
@@ -334,6 +336,7 @@ def main():
             client=active_client,
             message=message
         )
+        logger.info("Message classified as %s.", result.category)
 
         print("\nCategory:", result.category)
         print("Reason:", result.reason)
@@ -345,6 +348,7 @@ def main():
             print("Action: Handle as a security incident.")
 
         elif result.category == "NORMAL":
+            logger.info("Processing normal customer request.")
 
             # First, check whether a tool is required
             answer = handle_order_status_request(
@@ -359,10 +363,12 @@ def main():
             else:
 
                 # If no tool is selected, use RAG
-                policies = retrieve_policy(
-                    collection,
-                    message
-                )
+                logger.info("Routing request to RAG.")
+                policies = retrieve_policy(collection, message)
+
+                if not policies:
+                    print("\nAnswer: I don't have enough relevant policy information to answer that question.")
+                    return
 
                 answer = call_gemini_with_retry(
                     lambda: generate_answer(
@@ -386,7 +392,7 @@ def main():
             print("Action: Flag this message as spam.")
 
     except Exception as e:
-
+        logger.error("Customer request failed: %s", type(e).__name__)
         print("\nRequest failed:", sanitize_error_message(e))
 
 

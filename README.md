@@ -1,16 +1,50 @@
 # AI Customer Support Triage Agent
 
-An AI-powered customer support agent built using Python and Google Gemini. It classifies customer messages, retrieves relevant company policies using RAG, and routes requests to appropriate support actions.
+An AI-powered customer support agent built using Python and Google Gemini. It classifies customer messages, retrieves relevant company policies using Retrieval-Augmented Generation (RAG), and executes structured support actions through function calling.
+
+The project focuses on building a reliable AI agent with input validation, controlled API retries, safe tool execution, error handling, logging, and automated testing.
 
 ## Features
 
-- **AI Message Classification:** Classifies messages into URGENT, NORMAL, LOW and SPAM categories.
-- **Structured Output Validation:** Uses Pydantic to validate classification results.
-- **Retrieval-Augmented Generation (RAG):** Uses ChromaDB to retrieve relevant customer support policies.
-- **Tool Calling:** Supports order status checks, return eligibility checks and refund calculations.
-- **Input Validation:** Handles empty messages and invalid inputs.
-- **Error Handling:** Handles API and validation errors.
-- **Order ID Extraction:** Uses Python regular expressions to identify order IDs.
+### 1. AI Message Classification
+- Classifies customer messages into URGENT, NORMAL, LOW, and SPAM categories.
+- Uses Google Gemini for classification.
+- Validates structured classification output using Pydantic.
+
+### 2. Retrieval-Augmented Generation (RAG)
+- Uses ChromaDB as a vector database for customer support policies.
+- Retrieves relevant policy documents based on customer queries.
+- Filters irrelevant results using a configurable relevance threshold.
+- Handles empty retrieval results and unavailable policy information.
+- Generates answers using retrieved policy context.
+
+### 3. Gemini Function Calling
+Supports structured Python tool execution for:
+- Order status checks.
+- Return eligibility checks.
+- Mock refund calculations.
+
+The agent validates tool names, required arguments, data types, and execution results before accepting tool outputs.
+
+### 4. Reliability Engineering
+- Configurable Gemini API request timeout.
+- Bounded retries with exponential backoff for retryable failures.
+- Handles network errors, timeouts, rate limits, and server errors.
+- Validates missing or empty model responses.
+- Handles invalid API responses and tool execution failures gracefully.
+
+### 5. Logging and Monitoring
+- Uses Python's logging module.
+- Rotating log files to manage log size.
+- Records classification results, API retries, request failures, and RAG routing.
+- Avoids logging raw exception messages and sensitive credentials.
+
+### 6. Automated Testing
+- Unit tests for classification and response validation.
+- Tests for retry behavior and error handling.
+- Tests for tool argument validation and execution.
+- Tests for RAG retrieval and answer generation.
+- Uses mocks to test failure scenarios without relying on live API calls.
 
 ## Tech Stack
 
@@ -19,6 +53,9 @@ An AI-powered customer support agent built using Python and Google Gemini. It cl
 - ChromaDB
 - Pydantic
 - python-dotenv
+- httpx
+- Python unittest framework
+- Git and GitHub
 
 ## Project Structure
 
@@ -30,30 +67,59 @@ AI-Customer-Support-Triage-Agent/
 ├── schemas.py
 ├── tools.py
 ├── rag.py
+├── logger_config.py
+│
+├── test_agent_reliability.py
+├── test_rag_reliability.py
+│
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
+`agent.log` is generated at runtime and excluded from Git.
+
 ## How It Works
 
-1. The user enters a customer support message.
+1. The customer enters a support message.
 2. Gemini classifies the message into one of four categories.
-3. Pydantic validates the classification output.
-4. The agent routes the message:
-   - URGENT: Handles security-related incidents.
-   - NORMAL: Uses RAG or Python tools to answer customer queries.
-   - LOW: Provides a simple response.
-   - SPAM: Flags promotional or irrelevant messages.
-5. The agent displays the relevant response or action.
+3. Pydantic validates the classification response.
+4. Python routes the request based on its category.
+
+### Request Routing
+
+- **URGENT:** Flags security-related or urgent incidents for appropriate handling.
+- **LOW:** Handles low-priority messages.
+- **SPAM:** Identifies promotional or irrelevant messages.
+- **NORMAL:** Proceeds to structured tool calling or policy retrieval.
+
+### Tool Execution Flow
+
+For order-related requests:
+
+1. Gemini selects the appropriate function and provides its arguments.
+2. Python validates the selected tool and its arguments.
+3. The registered Python function executes.
+4. The result is sent back to Gemini.
+5. Gemini generates a customer-friendly response.
+
+### RAG Flow
+
+For general policy questions where no order-related tool is selected:
+
+1. Python routes the request to the RAG pipeline.
+2. ChromaDB retrieves relevant policy documents.
+3. A relevance threshold filters unrelated results.
+4. If relevant policies are found, Gemini generates an answer using the retrieved context.
+5. If no relevant policies are found, the agent returns a safe fallback response.
 
 ## Setup Instructions
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/AI-Customer-Support-Triage-Agent.git
+git clone https://github.com/DharshiniPujarolla/AI-Customer-Support-Triage-Agent.git
 cd AI-Customer-Support-Triage-Agent
 ```
 
@@ -66,13 +132,19 @@ python -m venv venv
 Activate it on Windows:
 
 ```powershell
-venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
+```
+
+On macOS/Linux:
+
+```bash
+source venv/bin/activate
 ```
 
 ### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 4. Configure your API key
@@ -85,51 +157,20 @@ GEMINI_API_KEY=your_api_key_here
 
 Get your API key from Google AI Studio.
 
+**Important:** Never commit your `.env` file or expose your API key.
+
 ### 5. Run the project
 
 ```bash
 python main.py
 ```
 
-## Example
+## Running Tests
 
-**Input:**
+Run the complete automated test suite:
 
-```text
-My account has been hacked. Someone made an unauthorized transaction.
+```bash
+python -m unittest discover -v
 ```
 
-**Output:**
-
-```text
-Category: URGENT
-Action: Handle as a security incident.
-```
-
-## Testing
-
-The project was tested with:
-
-- Thank-you messages.
-- Promotional spam messages.
-- Unknown order IDs.
-- Empty and whitespace-only inputs.
-- Customer policy questions.
-- Refund processing time queries.
-- Order status and return eligibility queries.
-
-## Future Improvements
-
-- Add a web-based user interface.
-- Connect to a real order management database.
-- Implement authenticated customer access.
-- Add human approval before executing refunds.
-- Improve automated testing and logging.
-
-## Important Note
-
-This is an educational prototype. Order information and refund calculations use mock data. It does not execute real refunds or access a live customer database.
-
-## Author
-
-Built as a hands-on AI agent development project.
+The current test suite contains **29 automated tests** covering classification, retries,

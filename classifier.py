@@ -3,11 +3,14 @@ import os
 import re
 import time
 
+
 import httpx
 from google.genai import errors, types
 from pydantic import ValidationError
 
+
 from schemas import ClassificationResult
+from logger_config import logger
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 REQUEST_TIMEOUT_MS = 15000
@@ -121,17 +124,33 @@ def sanitize_error_message(exc: Exception) -> str:
     return redact_sensitive_text(str(exc)) or "An unexpected error occurred."
 
 
+
 def call_gemini_with_retry(
     operation,
     max_retries: int = MAX_RETRIES,
     base_delay: float = BASE_RETRY_DELAY_SECONDS,
 ):
-    """Execute a Gemini API call with bounded exponential backoff on retryable errors."""
+    """Execute a Gemini API call with bounded exponential backoff."""
+
     for attempt in range(max_retries + 1):
         try:
-            return operation()
+            result = operation()
+
+            if attempt > 0:
+                logger.info(
+                    "Gemini request succeeded after %s retries.",
+                    attempt
+                )
+
+            return result
+
         except Exception as exc:
             if not is_retryable_gemini_error(exc):
+                logger.error(
+                    "Gemini request failed with non-retryable error: %s",
+                    type(exc).__name__
+                )
+
                 if isinstance(
                     exc,
                     (
@@ -141,14 +160,34 @@ def call_gemini_with_retry(
                         ConnectionError,
                     ),
                 ):
-                    raise RuntimeError(sanitize_error_message(exc)) from exc
+                    raise RuntimeError(
+                        sanitize_error_message(exc)
+                    ) from exc
+
                 raise
 
             if attempt >= max_retries:
-                raise RuntimeError(sanitize_error_message(exc)) from exc
+                logger.error(
+                    "Gemini request failed after %s retries: %s",
+                    max_retries,
+                    type(exc).__name__
+                )
+                raise RuntimeError(
+                    sanitize_error_message(exc)
+                ) from exc
 
             delay = base_delay * (2 ** attempt)
+
+            logger.warning(
+                "Retrying Gemini request. Attempt %s/%s. Delay: %s seconds. Error: %s",
+                attempt + 1,
+                max_retries,
+                delay,
+                type(exc).__name__
+            )
+
             time.sleep(delay)
+
 
 
 def validate_response_candidates(response, context: str) -> None:
